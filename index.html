@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DysWrite – Écrire sans obstacles</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&display=swap');
+
+  :root {
+    --bg: #FAF8F3;
+    --surface: #FFFFFF;
+    --surface2: #F5F2EA;
+    --border: #E0D9CC;
+    --text: #2C2416;
+    --text-soft: #6B5E47;
+    --accent: #E07B39;
+    --accent-light: #F5D5B8;
+    --accent2: #4A9B6F;
+    --accent2-light: #C8E8D6;
+    --danger: #C0392B;
+    --shadow: 0 2px 12px rgba(44,36,22,0.08);
+    --shadow-lg: 0 6px 32px rgba(44,36,22,0.14);
+    --radius: 14px;
+    --radius-sm: 8px;
+    --font-ui: 'Lexend', sans-serif;
+    --editor-font: 'Atkinson Hyperlegible', sans-serif;
+    --editor-size: 20px;
+    --editor-color: #2C2416;
+    --editor-bg: #FFFFFF;
+    --editor-spacing: 1.8;
+    --editor-word-spacing: 0.12em;
+    --editor-letter-spacing: 0em;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font-ui);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 2px solid var(--border);
+    padding: 12px 28px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: var(--shadow);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo { font-size: 1.45rem; font-weight: 700; color: var(--accent); letter-spacing: -0.5px; }
+  .logo span { color: var(--text); }
+  .tagline { font-size: 0.78rem; color: var(--text-soft); font-weight: 300; }
+  .header-right { margin-left: auto; font-size: 0.8rem; color: var(--text-soft); }
+
+  .tabs-bar {
+    display: flex;
+    background: var(--surface2);
+    border-bottom: 2px solid var(--border);
+    padding: 0 20px;
+    overflow-x: auto;
+  }
+  .tab-btn {
+    font-family: var(--font-ui);
+    font-size: 0.92rem;
+    font-weight: 500;
+    padding: 13px 24px;
+    border: none;
+    background: none;
+    color: var(--text-soft);
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .tab-btn:hover { color: var(--accent); background: rgba(224,123,57,0.06); }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); background: var(--surface); font-weight: 700; }
+
+  .panel { display: none; padding: 22px 28px; max-width: 1200px; margin: 0 auto; width: 100%; }
+  .panel.active { display: block; }
+
+  /* ══ SETTINGS TAB ══ */
+  .settings-layout {
+    display: grid;
+    grid-template-columns: 1fr 310px;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 860px) {
+    .settings-layout { grid-template-columns: 1fr; }
+    .settings-preview-panel { position: static !important; }
+  }
+
+  .settings-preview-panel {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: var(--shadow);
+    position: sticky;
+    top: 70px;
+  }
+  .settings-preview-panel .panel-title {
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-soft);
+    margin-bottom: 12px;
+    font-weight: 600;
+  }
+  #settings-preview {
+    padding: 16px;
+    background: var(--editor-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    min-height: 130px;
+    transition: all 0.3s;
+    font-family: var(--editor-font);
+    font-size: var(--editor-size);
+    color: var(--editor-color);
+    line-height: var(--editor-spacing);
+    word-spacing: var(--editor-word-spacing);
+    letter-spacing: var(--editor-letter-spacing);
+  }
+  #settings-preview p { margin-bottom: 8px; }
+  .preview-meta {
+    margin-top: 12px;
+    padding: 10px 12px;
+    background: var(--surface2);
+    border-radius: 8px;
+    font-size: 0.73rem;
+    color: var(--text-soft);
+    line-height: 1.7;
+  }
+  .preview-meta strong { color: var(--text); }
+
+  .settings-controls { display: flex; flex-direction: column; gap: 12px; }
+
+  .ctrl-block {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+  }
+  .ctrl-block h3 {
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--text-soft);
+    margin-bottom: 12px;
+    font-weight: 600;
+  }
+
+  .row-taille-couleur { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+
+  .size-slider-wrap { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 200px; }
+  .size-slider-wrap input[type=range] {
+    flex: 1; -webkit-appearance: none; height: 7px;
+    border-radius: 4px; background: var(--surface2); outline: none; cursor: pointer;
+  }
+  .size-slider-wrap input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--accent); cursor: pointer; box-shadow: 0 2px 6px rgba(224,123,57,0.4);
+  }
+  .size-label { font-size: 0.78rem; color: var(--text-soft); }
+  .size-display { font-size: 1rem; font-weight: 700; color: var(--accent); min-width: 38px; text-align: right; }
+
+  .color-swatches { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .swatch {
+    width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--border);
+    cursor: pointer; transition: all 0.15s; position: relative; flex-shrink: 0;
+  }
+  .swatch:hover { transform: scale(1.1); }
+  .swatch.selected { border-color: var(--accent); transform: scale(1.18); }
+  .swatch::after { content: '✓'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; opacity: 0; }
+  .swatch.selected::after { opacity: 1; }
+
+  .font-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; }
+  @media (max-width: 700px) { .font-grid { grid-template-columns: repeat(3, 1fr); } }
+  .font-option {
+    border: 2px solid var(--border); border-radius: var(--radius-sm);
+    padding: 8px 5px; cursor: pointer; transition: all 0.15s;
+    background: var(--surface2); text-align: center;
+  }
+  .font-option:hover { border-color: var(--accent); background: var(--accent-light); }
+  .font-option.selected { border-color: var(--accent); background: var(--accent-light); }
+  .font-option .fsample { font-size: 1.05rem; display: block; }
+  .font-option .fname { font-size: 0.62rem; color: var(--text-soft); margin-top: 2px; }
+
+  .bg-swatches { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+  .bg-swatch-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .bg-swatch-wrap span { font-size: 0.62rem; color: var(--text-soft); }
+
+  .spacing-row { display: flex; gap: 16px; flex-wrap: wrap; }
+  .spacing-item { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 90px; }
+  .spacing-item label { font-size: 0.78rem; color: var(--text-soft); font-weight: 500; }
+  .spacing-item .ctrl { display: flex; align-items: center; gap: 7px; }
+  .spacing-btn {
+    width: 32px; height: 32px; border: 2px solid var(--border);
+    border-radius: var(--radius-sm); background: var(--surface2);
+    cursor: pointer; font-size: 1rem; font-weight: 700; transition: all 0.15s;
+    color: var(--text); display: flex; align-items: center; justify-content: center;
+  }
+  .spacing-btn:hover { background: var(--accent-light); border-color: var(--accent); }
+  .spacing-display { font-weight: 700; color: var(--accent); min-width: 28px; text-align: center; font-size: 0.92rem; }
+
+  .toggle-list { display: flex; flex-direction: column; gap: 0; }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--border); }
+  .toggle-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .toggle-row:first-child { padding-top: 0; }
+  .toggle-info { display: flex; flex-direction: column; gap: 2px; }
+  .toggle-label { font-size: 0.9rem; font-weight: 500; }
+  .toggle-desc { font-size: 0.75rem; color: var(--text-soft); }
+  .toggle { position: relative; width: 42px; height: 23px; flex-shrink: 0; margin-left: 12px; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider { position: absolute; inset: 0; background: var(--border); border-radius: 12px; cursor: pointer; transition: 0.2s; }
+  .toggle-slider:before { content: ''; position: absolute; width: 17px; height: 17px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: 0.2s; }
+  .toggle input:checked + .toggle-slider { background: var(--accent); }
+  .toggle input:checked + .toggle-slider:before { transform: translateX(19px); }
+
+  /* ══ EDITOR TAB ══ */
+  .section-title { font-size: 1.1rem; font-weight: 700; color: var(--text); margin-bottom: 16px; display: flex; align-items: center; gap: 9px; }
+  .badge { display: inline-flex; align-items: center; justify-content: center; background: var(--accent-light); color: var(--accent); border-radius: 50px; font-size: 0.68rem; font-weight: 700; padding: 2px 8px; letter-spacing: 0.04em; text-transform: uppercase; }
+
+  .editor-toolbar { display: flex; flex-wrap: wrap; gap: 7px; padding: 10px 14px; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; box-shadow: var(--shadow); }
+  .toolbar-btn { font-family: var(--font-ui); border: 2px solid var(--border); border-radius: var(--radius-sm); background: var(--surface2); color: var(--text); padding: 7px 13px; cursor: pointer; font-size: 0.88rem; font-weight: 600; transition: all 0.15s; display: flex; align-items: center; gap: 5px; }
+  .toolbar-btn:hover { background: var(--accent-light); border-color: var(--accent); color: var(--accent); }
+  .toolbar-sep { width: 1px; background: var(--border); margin: 0 3px; align-self: stretch; }
+
+  #editor {
+    min-height: 400px; padding: 28px 34px;
+    background: var(--editor-bg); border: 1.5px solid var(--border);
+    border-top: none; border-radius: 0 0 var(--radius) var(--radius);
+    font-family: var(--editor-font); font-size: var(--editor-size);
+    color: var(--editor-color); line-height: var(--editor-spacing);
+    word-spacing: var(--editor-word-spacing); letter-spacing: var(--editor-letter-spacing);
+    outline: none; box-shadow: var(--shadow); transition: background 0.3s, color 0.3s, font-size 0.2s;
+  }
+  #editor:empty::before { content: attr(data-placeholder); color: var(--text-soft); pointer-events: none; }
+  #editor:focus { border-color: var(--accent); }
+  .bionic-b { font-weight: 700; }
+  #editor.ruler-on p:hover, #editor.ruler-on div:hover { background: rgba(224,123,57,0.08); border-radius: 3px; }
+
+  .audio-bar { margin-top: 14px; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 12px 18px; display: flex; align-items: center; gap: 12px; box-shadow: var(--shadow); flex-wrap: wrap; }
+  .audio-label { font-weight: 600; font-size: 0.87rem; color: var(--text-soft); display: flex; align-items: center; gap: 6px; }
+  .audio-btn { font-family: var(--font-ui); border: none; border-radius: 50px; padding: 9px 20px; font-weight: 700; font-size: 0.87rem; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 7px; }
+  .audio-btn-main { background: var(--accent2); color: #fff; }
+  .audio-btn-main:hover { background: #3a8a5f; transform: translateY(-1px); box-shadow: 0 4px 14px rgba(74,155,111,0.3); }
+  .audio-btn-sel { background: var(--surface2); border: 2px solid var(--border); color: var(--text); }
+  .audio-btn-sel:hover { border-color: var(--accent2); color: var(--accent2); }
+  .audio-btn-stop { background: var(--surface2); border: 2px solid var(--danger); color: var(--danger); }
+  .audio-btn-stop:hover { background: #fde8e8; }
+  .speed-control { display: flex; align-items: center; gap: 7px; margin-left: auto; font-size: 0.82rem; color: var(--text-soft); }
+  .speed-control select { font-family: var(--font-ui); border: 2px solid var(--border); border-radius: var(--radius-sm); padding: 5px 9px; background: var(--surface2); color: var(--text); font-size: 0.82rem; cursor: pointer; }
+
+  .download-section { margin-top: 18px; display: flex; gap: 12px; flex-wrap: wrap; }
+  .dl-btn { font-family: var(--font-ui); flex: 1; min-width: 200px; padding: 16px 24px; border: none; border-radius: var(--radius); font-size: 1rem; font-weight: 700; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 9px; box-shadow: var(--shadow); }
+  .dl-btn-docx { background: #2B5BA8; color: #fff; }
+  .dl-btn-docx:hover { background: #1e4690; transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+  .dl-btn-pdf { background: var(--danger); color: #fff; }
+  .dl-btn-pdf:hover { background: #a93226; transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+
+  /* ══════════════════════════════════════
+     LAYOUT TAB — IMAGE FEATURE
+  ══════════════════════════════════════ */
+  .layout-main {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 900px) { .layout-main { grid-template-columns: 1fr; } }
+
+  /* Left sidebar */
+  .layout-sidebar { display: flex; flex-direction: column; gap: 14px; }
+  .layout-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+  .layout-card h3 { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-soft); margin-bottom: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+
+  /* Image drop zone in sidebar */
+  .img-dropzone {
+    border: 2.5px dashed var(--border);
+    border-radius: var(--radius-sm);
+    padding: 24px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--surface2);
+    position: relative;
+  }
+  .img-dropzone:hover, .img-dropzone.dragover {
+    border-color: var(--accent);
+    background: var(--accent-light);
+  }
+  .img-dropzone input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .img-dropzone-icon { font-size: 2rem; margin-bottom: 6px; }
+  .img-dropzone-text { font-size: 0.82rem; font-weight: 600; color: var(--text-soft); }
+  .img-dropzone-hint { font-size: 0.72rem; color: var(--text-soft); margin-top: 3px; }
+
+  /* Thumbnail list */
+  .img-thumb-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; max-height: 260px; overflow-y: auto; }
+  .img-thumb-item {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface2); border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm); padding: 6px 9px;
+    cursor: grab; transition: all 0.15s;
+    user-select: none;
+  }
+  .img-thumb-item:hover { border-color: var(--accent); background: var(--accent-light); }
+  .img-thumb-item img { width: 36px; height: 36px; object-fit: cover; border-radius: 4px; flex-shrink: 0; }
+  .img-thumb-name { font-size: 0.76rem; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-soft); }
+  .img-thumb-del { width: 22px; height: 22px; border: none; background: none; cursor: pointer; color: var(--text-soft); font-size: 0.9rem; border-radius: 4px; display: flex; align-items: center; justify-content: center; transition: all 0.15s; flex-shrink: 0; }
+  .img-thumb-del:hover { background: #fde8e8; color: var(--danger); }
+
+  /* Alignment controls */
+  .align-btns { display: flex; gap: 6px; }
+  .align-btn {
+    flex: 1; padding: 8px 4px; border: 2px solid var(--border);
+    border-radius: var(--radius-sm); background: var(--surface2);
+    cursor: pointer; font-size: 0.72rem; font-weight: 600;
+    color: var(--text-soft); transition: all 0.15s; text-align: center;
+    font-family: var(--font-ui);
+  }
+  .align-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+  .align-btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+  .align-btn .align-icon { font-size: 1.1rem; display: block; margin-bottom: 2px; }
+
+  /* Width slider */
+  .img-width-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .img-width-row input[type=range] { flex: 1; -webkit-appearance: none; height: 6px; border-radius: 3px; background: var(--surface2); outline: none; cursor: pointer; }
+  .img-width-row input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); cursor: pointer; }
+  .img-width-val { font-size: 0.8rem; font-weight: 700; color: var(--accent); min-width: 38px; text-align: right; }
+
+  /* Margin around image */
+  .margin-row { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+  .margin-row label { font-size: 0.76rem; color: var(--text-soft); min-width: 56px; }
+  .margin-row input[type=number] { width: 52px; border: 2px solid var(--border); border-radius: 6px; padding: 4px 6px; font-size: 0.82rem; font-family: var(--font-ui); background: var(--surface2); color: var(--text); text-align: center; }
+
+  /* No image selected hint */
+  .no-img-hint { font-size: 0.78rem; color: var(--text-soft); text-align: center; padding: 12px; background: var(--surface2); border-radius: var(--radius-sm); }
+
+  /* Format buttons */
+  .format-buttons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+  .fmt-big-btn { font-family: var(--font-ui); padding: 14px 6px; border: 2.5px solid var(--border); border-radius: var(--radius-sm); background: var(--surface2); font-size: 0.95rem; font-weight: 700; cursor: pointer; transition: all 0.15s; color: var(--text); display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .fmt-big-btn .fmt-label { font-size: 0.64rem; font-weight: 500; color: var(--text-soft); }
+  .fmt-big-btn:hover { border-color: var(--accent); background: var(--accent-light); color: var(--accent); }
+  .fmt-big-btn.applied { border-color: var(--accent); background: var(--accent-light); color: var(--accent); }
+
+  /* ── THE PAGE CANVAS ── */
+  .layout-canvas-wrap {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+  }
+  .layout-canvas-header {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap;
+  }
+  .layout-canvas-header h3 { font-size: 0.88rem; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 7px; }
+  .canvas-hint { font-size: 0.75rem; color: var(--text-soft); margin-left: auto; display: flex; align-items: center; gap: 5px; }
+
+  /* A4-ish page with real columns */
+  .page-canvas {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    width: 100%;
+    min-height: 560px;
+    box-shadow: 0 3px 20px rgba(0,0,0,0.08);
+    padding: 40px 44px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /*
+    Core layout approach:
+    The page uses CSS columns OR flexbox depending on image placement.
+    Text blocks + images are absolutely positioned floated children inside
+    a relative container that uses actual text flow.
+  */
+
+  .page-content-area {
+    position: relative;
+    width: 100%;
+    min-height: 480px;
+  }
+
+  /* Text flows in a block that respects image float */
+  .page-text-flow {
+    width: 100%;
+    font-size: 11px;
+    line-height: 1.7;
+    color: #222;
+    text-align: justify;
+  }
+  .page-text-flow p { margin-bottom: 8px; }
+  .page-text-flow h1, .page-text-flow h2 { font-weight: 700; margin-bottom: 6px; margin-top: 12px; }
+  .page-text-flow h1 { font-size: 15px; text-decoration: underline; }
+  .page-text-flow h2 { font-size: 12px; }
+
+  /* Floating images inside the text flow */
+  .page-img-block {
+    position: relative;
+    display: inline-block;
+    cursor: default;
+    /* margin set dynamically */
+  }
+  .page-img-block.float-left {
+    float: left;
+    margin-right: 14px;
+    margin-bottom: 8px;
+    margin-left: 0;
+  }
+  .page-img-block.float-right {
+    float: right;
+    margin-left: 14px;
+    margin-bottom: 8px;
+    margin-right: 0;
+  }
+  .page-img-block.float-center {
+    display: block;
+    float: none;
+    margin: 10px auto;
+    clear: both;
+  }
+  .page-img-block img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 4px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    pointer-events: none;
+    user-select: none;
+  }
+
+  /* Resize handle */
+  .resize-handle {
+    position: absolute;
+    width: 14px; height: 14px;
+    background: var(--accent);
+    border: 2px solid #fff;
+    border-radius: 50%;
+    cursor: se-resize;
+    bottom: -6px; right: -6px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+    z-index: 10;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .page-img-block:hover .resize-handle,
+  .page-img-block.selected .resize-handle { opacity: 1; }
+
+  /* Image selected state */
+  .page-img-block.selected {
+    outline: 2.5px solid var(--accent);
+    outline-offset: 3px;
+  }
+  .page-img-block.selected img { border-radius: 3px; }
+
+  /* Drag-from-sidebar ghost */
+  .dragging-ghost {
+    position: fixed;
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.85;
+    border-radius: 8px;
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+    transition: none;
+  }
+
+  /* Page drop overlay (active when dragging) */
+  .page-canvas.drop-active {
+    outline: 3px dashed var(--accent);
+    outline-offset: -3px;
+    background: rgba(224,123,57,0.03);
+  }
+  .page-canvas .drop-hint-overlay {
+    display: none;
+    position: absolute;
+    inset: 0;
+    align-items: center;
+    justify-content: center;
+    background: rgba(224,123,57,0.07);
+    border-radius: 5px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--accent);
+    pointer-events: none;
+    z-index: 5;
+  }
+  .page-canvas.drop-active .drop-hint-overlay { display: flex; }
+
+  /* Caption editing */
+  .img-caption {
+    font-size: 9px;
+    color: #666;
+    text-align: center;
+    margin-top: 3px;
+    font-style: italic;
+    outline: none;
+    min-height: 12px;
+    cursor: text;
+  }
+  .img-caption:empty::before { content: 'Ajouter une légende…'; color: #ccc; }
+  .img-caption:focus { background: rgba(224,123,57,0.06); border-radius: 3px; }
+
+  /* Delete button on image */
+  .img-delete-btn {
+    position: absolute;
+    top: -8px; right: -8px;
+    width: 22px; height: 22px;
+    background: var(--danger);
+    color: #fff;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    font-size: 0.75rem;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0;
+    transition: opacity 0.15s;
+    z-index: 11;
+    box-shadow: 0 1px 5px rgba(0,0,0,0.2);
+    font-weight: 700;
+    line-height: 1;
+  }
+  .page-img-block:hover .img-delete-btn,
+  .page-img-block.selected .img-delete-btn { opacity: 1; }
+
+  /* ── CORRECTIONS TAB ── */
+  .corrections-upload { background: var(--surface); border: 2.5px dashed var(--border); border-radius: var(--radius); padding: 36px; text-align: center; cursor: pointer; transition: all 0.2s; margin-bottom: 18px; }
+  .corrections-upload:hover, .corrections-upload.drag-over { border-color: var(--accent); background: var(--accent-light); }
+  .upload-icon { font-size: 2.6rem; margin-bottom: 8px; }
+  .upload-title { font-size: 1rem; font-weight: 700; margin-bottom: 4px; }
+  .upload-hint { font-size: 0.81rem; color: var(--text-soft); }
+  .correction-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .correction-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+  .correction-card h4 { font-size: 0.92rem; font-weight: 700; margin-bottom: 9px; display: flex; align-items: center; gap: 7px; }
+  .note-inputs { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  .note-input { font-family: var(--font-ui); border: 2px solid var(--border); border-radius: var(--radius-sm); padding: 7px 10px; font-size: 0.88rem; color: var(--text); background: var(--surface2); width: 74px; text-align: center; }
+  .comment-area { width: 100%; font-family: var(--font-ui); border: 2px solid var(--border); border-radius: var(--radius-sm); padding: 9px 11px; font-size: 0.87rem; color: var(--text); background: var(--surface2); resize: vertical; min-height: 72px; margin-top: 8px; outline: none; }
+  .comment-area:focus { border-color: var(--accent); }
+  .correction-btn { font-family: var(--font-ui); margin-top: 8px; width: 100%; padding: 11px; border: none; border-radius: var(--radius-sm); background: var(--accent); color: #fff; font-weight: 700; font-size: 0.87rem; cursor: pointer; transition: all 0.15s; }
+  .correction-btn:hover { background: #cc6a2a; }
+
+  /* Toast */
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--text); color: #fff; padding: 11px 22px; border-radius: 50px; font-size: 0.87rem; font-weight: 600; z-index: 999; opacity: 0; transition: all 0.3s; white-space: nowrap; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  ::-webkit-scrollbar { width: 7px; }
+  ::-webkit-scrollbar-track { background: var(--surface2); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+  /* drag token */
+  .drag-targets { display: flex; gap: 9px; flex-wrap: wrap; }
+  .drag-token { padding: 10px 15px; border-radius: 50px; font-size: 0.87rem; font-weight: 700; cursor: grab; user-select: none; border: 2.5px solid; display: flex; align-items: center; gap: 5px; transition: all 0.15s; font-family: var(--font-ui); }
+  .drag-token:active { cursor: grabbing; transform: scale(1.05); }
+  .drag-token-titre { background: #EEF2FF; border-color: #6366F1; color: #4F46E5; }
+  .drag-token-para { background: var(--surface2); border-color: var(--border); color: var(--text); }
+  .drag-token-cite { background: #F0FDF4; border-color: #4A9B6F; color: #166534; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">Dys<span>Write</span></div>
+    <div class="tagline">Écrire sans obstacles</div>
+  </div>
+  <div class="header-right">
+    <span id="char-count">0 mot</span>
+  </div>
+</header>
+
+<nav class="tabs-bar" role="tablist">
+  <button class="tab-btn active" onclick="switchTab('settings',this)" role="tab">⚙️ Paramètres</button>
+  <button class="tab-btn" onclick="switchTab('editor',this)" role="tab">✏️ Écriture</button>
+  <button class="tab-btn" onclick="switchTab('layout',this)" role="tab">📐 Mise en page</button>
+  <button class="tab-btn" onclick="switchTab('corrections',this)" role="tab">🔍 Corrections</button>
+</nav>
+
+<!-- ══ TAB 1 : PARAMÈTRES ══ -->
+<div id="panel-settings" class="panel active">
+  <div class="settings-layout">
+    <div class="settings-controls">
+      <div class="ctrl-block">
+        <h3>📏 Taille &nbsp;·&nbsp; 🎨 Couleur de la police</h3>
+        <div class="row-taille-couleur">
+          <div class="size-slider-wrap">
+            <span class="size-label">A</span>
+            <input type="range" id="font-size-slider" min="14" max="36" value="20" step="1" oninput="applyFontSize(this.value)">
+            <span class="size-label" style="font-size:1.2rem">A</span>
+            <div class="size-display" id="font-size-display">20px</div>
+          </div>
+          <div class="color-swatches">
+            <div class="swatch selected" style="background:#2C2416" data-color="#2C2416" onclick="applyTextColor('#2C2416',this)" title="Noir chaud"></div>
+            <div class="swatch" style="background:#1A3A6E" data-color="#1A3A6E" onclick="applyTextColor('#1A3A6E',this)" title="Bleu nuit"></div>
+            <div class="swatch" style="background:#2D5016" data-color="#2D5016" onclick="applyTextColor('#2D5016',this)" title="Vert forêt"></div>
+            <div class="swatch" style="background:#5B2C6F" data-color="#5B2C6F" onclick="applyTextColor('#5B2C6F',this)" title="Violet"></div>
+            <div class="swatch" style="background:#7D3C00" data-color="#7D3C00" onclick="applyTextColor('#7D3C00',this)" title="Marron"></div>
+          </div>
+        </div>
+      </div>
+      <div class="ctrl-block">
+        <h3>🔤 Police de caractères</h3>
+        <div class="font-grid">
+          <div class="font-option selected" onclick="applyFont('Atkinson Hyperlegible',this)" style="font-family:'Atkinson Hyperlegible',sans-serif"><span class="fsample">Aa</span><div class="fname">Atkinson</div></div>
+          <div class="font-option" onclick="applyFont('Georgia',this)" style="font-family:Georgia,serif"><span class="fsample">Aa</span><div class="fname">Georgia</div></div>
+          <div class="font-option" onclick="applyFont('Arial',this)" style="font-family:Arial,sans-serif"><span class="fsample">Aa</span><div class="fname">Arial</div></div>
+          <div class="font-option" onclick="applyFont('Verdana',this)" style="font-family:Verdana,sans-serif"><span class="fsample">Aa</span><div class="fname">Verdana</div></div>
+          <div class="font-option" onclick="applyFont('Comic Sans MS',this)" style="font-family:'Comic Sans MS',cursive"><span class="fsample">Aa</span><div class="fname">Comic Sans</div></div>
+          <div class="font-option" onclick="applyFont('Courier New',this)" style="font-family:'Courier New',monospace"><span class="fsample">Aa</span><div class="fname">Courier</div></div>
+        </div>
+      </div>
+      <div class="ctrl-block">
+        <h3>🖼️ Couleur de fond</h3>
+        <div class="bg-swatches">
+          <div class="bg-swatch-wrap"><div class="swatch selected" style="background:#FFFFFF;border-color:#ccc" data-bg="#FFFFFF" onclick="applyBg('#FFFFFF',this)"></div><span>Blanc</span></div>
+          <div class="bg-swatch-wrap"><div class="swatch" style="background:#FFF8E7" data-bg="#FFF8E7" onclick="applyBg('#FFF8E7',this)"></div><span>Crème</span></div>
+          <div class="bg-swatch-wrap"><div class="swatch" style="background:#F0F4FF" data-bg="#F0F4FF" onclick="applyBg('#F0F4FF',this)"></div><span>Bleu</span></div>
+          <div class="bg-swatch-wrap"><div class="swatch" style="background:#F0FAF0" data-bg="#F0FAF0" onclick="applyBg('#F0FAF0',this)"></div><span>Vert</span></div>
+          <div class="bg-swatch-wrap"><div class="swatch" style="background:#FFF0F5" data-bg="#FFF0F5" onclick="applyBg('#FFF0F5',this)"></div><span>Rose</span></div>
+          <div class="bg-swatch-wrap"><div class="swatch" style="background:#1C1C1C;border:3px solid #555" data-bg="#1C1C1C" onclick="applyBg('#1C1C1C',this)"></div><span>Sombre</span></div>
+        </div>
+      </div>
+      <div class="ctrl-block">
+        <h3>↕️ Interligne &amp; espacement</h3>
+        <div class="spacing-row">
+          <div class="spacing-item"><label>Interligne</label><div class="ctrl"><button class="spacing-btn" onclick="changeSpacing(-0.1,'line')">−</button><span class="spacing-display" id="line-display">1.8</span><button class="spacing-btn" onclick="changeSpacing(+0.1,'line')">+</button></div></div>
+          <div class="spacing-item"><label>Espacement mots</label><div class="ctrl"><button class="spacing-btn" onclick="changeSpacing(-1,'word')">−</button><span class="spacing-display" id="word-display">2</span><button class="spacing-btn" onclick="changeSpacing(+1,'word')">+</button></div></div>
+          <div class="spacing-item"><label>Lettres</label><div class="ctrl"><button class="spacing-btn" onclick="changeSpacing(-0.5,'letter')">−</button><span class="spacing-display" id="letter-display">0</span><button class="spacing-btn" onclick="changeSpacing(+0.5,'letter')">+</button></div></div>
+        </div>
+      </div>
+      <div class="ctrl-block">
+        <h3>🧠 Aide à la lecture</h3>
+        <div class="toggle-list">
+          <div class="toggle-row"><div class="toggle-info"><span class="toggle-label">Bionic Reading</span><span class="toggle-desc">Les premières lettres de chaque mot en gras pour ancrer le regard</span></div><label class="toggle"><input type="checkbox" id="bionic-toggle" onchange="toggleBionic(this.checked)"><span class="toggle-slider"></span></label></div>
+          <div class="toggle-row"><div class="toggle-info"><span class="toggle-label">Règle de lecture</span><span class="toggle-desc">Surligne la ligne survolée pour guider l'œil</span></div><label class="toggle"><input type="checkbox" id="ruler-toggle" onchange="toggleRuler(this.checked)"><span class="toggle-slider"></span></label></div>
+          <div class="toggle-row"><div class="toggle-info"><span class="toggle-label">Masque de lecture</span><span class="toggle-desc">Assombrit le texte sauf la ligne active</span></div><label class="toggle"><input type="checkbox" id="mask-toggle" onchange="toggleMask(this.checked)"><span class="toggle-slider"></span></label></div>
+        </div>
+      </div>
+    </div>
+    <div class="settings-preview-panel">
+      <div class="panel-title">👁️ Aperçu en temps réel</div>
+      <div id="settings-preview">
+        <p id="sp1">Voici un exemple de texte avec vos paramètres.</p>
+        <p id="sp2">La clarté de l'écriture aide à mieux lire et comprendre chaque mot.</p>
+        <p id="sp3">Les espaces et la police influencent le confort visuel.</p>
+      </div>
+      <div class="preview-meta">
+        <strong>Police :</strong> <span id="pm-font">Atkinson Hyperlegible</span><br>
+        <strong>Taille :</strong> <span id="pm-size">20px</span><br>
+        <strong>Interligne :</strong> <span id="pm-line">1.8</span><br>
+        <strong>Bionic :</strong> <span id="pm-bionic">désactivé</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ TAB 2 : ÉDITEUR ══ -->
+<div id="panel-editor" class="panel">
+  <div class="section-title">✏️ Zone d'écriture</div>
+  <div class="editor-toolbar" role="toolbar">
+    <button class="toolbar-btn" onclick="fmt('bold')"><strong>G</strong> Gras</button>
+    <button class="toolbar-btn" onclick="fmt('italic')"><em>I</em> Italique</button>
+    <button class="toolbar-btn" onclick="fmt('underline')"><u>S</u> Souligné</button>
+    <button class="toolbar-btn" onclick="fmt('strikeThrough')"><s>B</s> Barré</button>
+    <div class="toolbar-sep"></div>
+    <button class="toolbar-btn" onclick="fmt('justifyLeft')">⬅ Gauche</button>
+    <button class="toolbar-btn" onclick="fmt('justifyCenter')">⬌ Centre</button>
+    <button class="toolbar-btn" onclick="fmt('justifyFull')">≡ Justifié</button>
+    <div class="toolbar-sep"></div>
+    <button class="toolbar-btn" onclick="addLink()">🔗 Lien</button>
+    <button class="toolbar-btn" onclick="insertTitle()">📌 Titre</button>
+    <div class="toolbar-sep"></div>
+    <button class="toolbar-btn" onclick="document.execCommand('undo')">↩ Annuler</button>
+    <button class="toolbar-btn" onclick="document.execCommand('redo')">↪ Refaire</button>
+  </div>
+  <div id="editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Zone d'écriture principale" data-placeholder="Commencez à écrire ici… Votre texte s'affichera avec les paramètres choisis dans l'onglet Paramètres."></div>
+  <div class="audio-bar">
+    <span class="audio-label">🔊 Lecture audio</span>
+    <button class="audio-btn audio-btn-main" onclick="readAll()">▶ Tout lire</button>
+    <button class="audio-btn audio-btn-sel" onclick="readSelection()">✂️ Sélection</button>
+    <button class="audio-btn audio-btn-stop" id="stop-btn" onclick="stopReading()" style="display:none">⏹ Arrêter</button>
+    <div class="speed-control">Vitesse : <select id="speech-rate" onchange="updateRate()"><option value="0.6">Lente</option><option value="0.8">Modérée</option><option value="1" selected>Normale</option><option value="1.3">Rapide</option><option value="1.6">Très rapide</option></select></div>
+  </div>
+  <div class="download-section">
+    <button class="dl-btn dl-btn-docx" onclick="downloadDocx()"><span style="font-size:1.3rem">📄</span> Télécharger en WORD (.docx)</button>
+    <button class="dl-btn dl-btn-pdf" onclick="downloadPdf()"><span style="font-size:1.3rem">📕</span> Télécharger en PDF</button>
+  </div>
+</div>
+
+<!-- ══ TAB 3 : MISE EN PAGE ══ -->
+<div id="panel-layout" class="panel">
+  <div class="section-title">📐 Mise en page du document final</div>
+
+  <div class="layout-main">
+
+    <!-- LEFT SIDEBAR -->
+    <div class="layout-sidebar">
+
+      <!-- Image import -->
+      <div class="layout-card">
+        <h3>🖼️ Images</h3>
+        <div class="img-dropzone" id="img-dropzone"
+          ondragover="imgDropzoneOver(event)"
+          ondragleave="imgDropzoneLeave(event)"
+          ondrop="imgDropzoneFile(event)">
+          <input type="file" accept="image/*" multiple onchange="imgFileSelect(this)" id="img-file-input">
+          <div class="img-dropzone-icon">📸</div>
+          <div class="img-dropzone-text">Glisser ou cliquer</div>
+          <div class="img-dropzone-hint">PNG, JPG, GIF, WebP</div>
+        </div>
+        <div class="img-thumb-list" id="img-thumb-list">
+          <!-- populated by JS -->
+        </div>
+      </div>
+
+      <!-- Image settings (shown when image selected on canvas) -->
+      <div class="layout-card" id="img-settings-card">
+        <h3>⚙️ Réglages image</h3>
+        <div id="img-settings-inner">
+          <div class="no-img-hint">Cliquez sur une image dans la page pour la sélectionner</div>
+        </div>
+      </div>
+
+      <!-- Text format -->
+      <div class="layout-card">
+        <h3>✏️ Format texte</h3>
+        <p style="font-size:0.78rem;color:var(--text-soft);margin-bottom:10px">Cliquez sur une zone de texte dans l'aperçu puis appliquez.</p>
+        <div class="format-buttons">
+          <button class="fmt-big-btn" onclick="applyZoneFormat('bold')"><strong>G</strong><span class="fmt-label">Gras</span></button>
+          <button class="fmt-big-btn" onclick="applyZoneFormat('italic')"><em>I</em><span class="fmt-label">Italique</span></button>
+          <button class="fmt-big-btn" onclick="applyZoneFormat('underline')"><u>S</u><span class="fmt-label">Souligné</span></button>
+          <button class="fmt-big-btn" onclick="applyZoneFormat('strikethrough')"><s>B</s><span class="fmt-label">Barré</span></button>
+        </div>
+        <h3 style="margin-top:14px;margin-bottom:8px">🎯 Styles rapides</h3>
+        <div class="drag-targets">
+          <div class="drag-token drag-token-titre" draggable="true" ondragstart="dragStart('titre',event)">📌 Titre</div>
+          <div class="drag-token drag-token-para" draggable="true" ondragstart="dragStart('para',event)">¶ Para</div>
+          <div class="drag-token drag-token-cite" draggable="true" ondragstart="dragStart('cite',event)">❝ Citation</div>
+        </div>
+      </div>
+
+      <!-- Output options -->
+      <div class="layout-card">
+        <h3>📋 Options de sortie</h3>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <label style="display:flex;align-items:center;gap:9px;font-size:0.85rem"><input type="checkbox" id="default-justify" checked onchange="renderPage()"> Texte justifié</label>
+          <label style="display:flex;align-items:center;gap:9px;font-size:0.85rem"><input type="checkbox" id="default-title-bold" checked onchange="renderPage()"> Titres en gras</label>
+          <label style="display:flex;align-items:center;gap:9px;font-size:0.85rem"><input type="checkbox" id="default-title-underline" checked onchange="renderPage()"> Titres soulignés</label>
+          <div style="display:flex;align-items:center;gap:9px;margin-top:3px">
+            <span style="font-size:0.85rem">Police :</span>
+            <select id="output-font" style="font-family:var(--font-ui);border:2px solid var(--border);border-radius:8px;padding:5px 9px;background:var(--surface2);font-size:0.82rem" onchange="renderPage()">
+              <option value="Arial">Arial</option>
+              <option value="Times New Roman">Times New Roman</option>
+              <option value="Calibri" selected>Calibri</option>
+              <option value="Georgia">Georgia</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT: PAGE CANVAS -->
+    <div class="layout-canvas-wrap">
+      <div class="layout-canvas-header">
+        <h3>👁️ Rendu final <span class="badge" id="page-badge">Glissez une image sur la page</span></h3>
+        <div class="canvas-hint">
+          <span>🖱️ Glisser depuis la liste · Redimensionner par la poignée · Cliquer pour sélectionner</span>
+        </div>
+      </div>
+
+      <div class="page-canvas" id="page-canvas"
+        ondragover="canvasDragOver(event)"
+        ondragleave="canvasDragLeave(event)"
+        ondrop="canvasDrop(event)">
+        <div class="drop-hint-overlay">📸 Déposez ici</div>
+        <div class="page-content-area" id="page-content-area">
+          <!-- images (floats) + text rendered by JS -->
+          <div class="page-text-flow" id="page-text-flow"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══ TAB 4 : CORRECTIONS ══ -->
+<div id="panel-corrections" class="panel">
+  <div class="section-title">🔍 Outils de correction <span class="badge">Pour enseignants &amp; accompagnants</span></div>
+  <div class="corrections-upload" id="upload-zone" onclick="document.getElementById('file-input').click()" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="handleFileDrop(event)">
+    <div class="upload-icon">📂</div>
+    <div class="upload-title">Déposer ou cliquer pour importer un document</div>
+    <div class="upload-hint">Formats acceptés : PDF, DOCX, TXT — ou travaillez avec le texte de l'éditeur</div>
+    <input type="file" id="file-input" accept=".pdf,.docx,.txt" style="display:none" onchange="handleFileSelect(this)">
+  </div>
+  <div style="margin-bottom:18px"><button class="correction-btn" style="max-width:260px;margin-top:0" onclick="useEditorText()">📝 Utiliser le texte de l'éditeur</button></div>
+  <div class="correction-tools">
+    <div class="correction-card">
+      <h4>🎯 Note &amp; en-tête automatique</h4>
+      <p style="font-size:0.81rem;color:var(--text-soft)">Un encart est ajouté en haut du document avec la note et le commentaire global.</p>
+      <div class="note-inputs">
+        <input class="note-input" type="number" id="note-val" placeholder="—" min="0" max="20">
+        <span style="font-size:1.1rem;font-weight:700;color:var(--text-soft)">/</span>
+        <select id="note-max" style="font-family:var(--font-ui);border:2px solid var(--border);border-radius:8px;padding:7px;background:var(--surface2);font-size:0.88rem"><option value="10">10</option><option value="20" selected>20</option></select>
+      </div>
+      <textarea class="comment-area" id="global-comment" placeholder="Commentaire global sur le document…"></textarea>
+      <button class="correction-btn" onclick="addNoteHeader()">Ajouter l'en-tête de note</button>
+    </div>
+    <div class="correction-card">
+      <h4>💬 Commentaires ciblés</h4>
+      <p style="font-size:0.81rem;color:var(--text-soft)">Sélectionnez un passage dans l'éditeur, puis ajoutez votre commentaire.</p>
+      <textarea class="comment-area" id="inline-comment" placeholder="Votre commentaire sur la sélection…"></textarea>
+      <div style="display:flex;gap:7px;flex-wrap:wrap">
+        <button class="correction-btn" style="background:var(--accent2)" onclick="addInlineComment('highlight')">🟡 Surligner</button>
+        <button class="correction-btn" onclick="addInlineComment('comment')">💬 Annoter</button>
+      </div>
+    </div>
+    <div class="correction-card">
+      <h4>👁️ Adapter la lecture</h4>
+      <p style="font-size:0.81rem;color:var(--text-soft)">Appliquer les paramètres dys au document importé pour faciliter la relecture.</p>
+      <button class="correction-btn" onclick="applyDysSettings()">⚙️ Appliquer paramètres dys</button>
+      <button class="correction-btn" style="background:var(--surface2);color:var(--text);border:2px solid var(--border);margin-top:8px" onclick="resetDysSettings()">↩ Rétablir l'original</button>
+    </div>
+    <div class="correction-card">
+      <h4>📤 Exporter le document annoté</h4>
+      <p style="font-size:0.81rem;color:var(--text-soft)">Téléchargez le document avec toutes vos annotations.</p>
+      <button class="correction-btn" onclick="downloadAnnotated('docx')">📄 Exporter en DOCX</button>
+      <button class="correction-btn" style="background:var(--danger);margin-top:8px" onclick="downloadAnnotated('pdf')">📕 Exporter en PDF</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════
+const state = {
+  fontSize: 20, font: 'Atkinson Hyperlegible', textColor: '#2C2416',
+  bg: '#FFFFFF', lineSpacing: 1.8, wordSpacing: 2, letterSpacing: 0,
+  bionic: false, ruler: false, mask: false,
+  selectedZone: null, zoneFormats: {}, dragToken: null, rate: 1,
+};
+
+// Image library: [{id, src, name, dataUrl}]
+const imgLibrary = [];
+// Images placed on canvas: [{id, imgId, floatDir, widthPct, marginH, marginV, captionText}]
+const placedImages = [];
+let selectedImgId = null; // id of currently selected placed image
+let dragSrcImgId = null;  // imgLibrary id being dragged from sidebar
+
+// ══════════════════════════════════════════════════
+//  TABS
+// ══════════════════════════════════════════════════
+function switchTab(name, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'layout') renderPage();
+}
+
+// ══════════════════════════════════════════════════
+//  SYNC EDITOR STYLES
+// ══════════════════════════════════════════════════
+function syncStyles() {
+  const editor = document.getElementById('editor');
+  const preview = document.getElementById('settings-preview');
+  const fontVal = `'${state.font}', sans-serif`;
+  const sizeVal = state.fontSize + 'px';
+  const wordVal = (state.wordSpacing * 0.06) + 'em';
+  const letterVal = (state.letterSpacing * 0.05) + 'em';
+  [editor, preview].forEach(el => {
+    el.style.fontFamily = fontVal;
+    el.style.fontSize = sizeVal;
+    el.style.color = state.textColor;
+    el.style.background = state.bg;
+    el.style.lineHeight = state.lineSpacing;
+    el.style.wordSpacing = wordVal;
+    el.style.letterSpacing = letterVal;
+  });
+  document.getElementById('pm-font').textContent = state.font;
+  document.getElementById('pm-size').textContent = sizeVal;
+  document.getElementById('pm-line').textContent = state.lineSpacing.toFixed(1);
+  if (state.bionic) { applyBionicToElement(preview); } else { removeBionicFromElement(preview); }
+}
+
+function applyFontSize(val) { state.fontSize = +val; document.getElementById('font-size-display').textContent = val + 'px'; syncStyles(); }
+function applyFont(font, el) { state.font = font; document.querySelectorAll('.font-option').forEach(e => e.classList.remove('selected')); el.classList.add('selected'); syncStyles(); }
+function applyTextColor(color, el) { state.textColor = color; document.querySelectorAll('[data-color]').forEach(e => e.classList.remove('selected')); el.classList.add('selected'); syncStyles(); }
+function applyBg(bg, el) {
+  state.bg = bg; document.querySelectorAll('[data-bg]').forEach(e => e.classList.remove('selected')); el.classList.add('selected');
+  if (!isBright(bg)) { state.textColor = '#F5ECD7'; document.querySelectorAll('[data-color]').forEach(e => e.classList.remove('selected')); }
+  else { if (state.textColor === '#F5ECD7') state.textColor = '#2C2416'; }
+  syncStyles();
+}
+function isBright(hex) { const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16); return (r*299+g*587+b*114)/1000>128; }
+function changeSpacing(delta, type) {
+  if (type==='line') { state.lineSpacing=Math.max(1,Math.min(3.5,parseFloat((state.lineSpacing+delta).toFixed(1)))); document.getElementById('line-display').textContent=state.lineSpacing.toFixed(1); }
+  else if (type==='word') { state.wordSpacing=Math.max(0,Math.min(10,state.wordSpacing+delta)); document.getElementById('word-display').textContent=state.wordSpacing; }
+  else { state.letterSpacing=Math.max(-2,Math.min(6,parseFloat((state.letterSpacing+delta).toFixed(1)))); document.getElementById('letter-display').textContent=state.letterSpacing.toFixed(1); }
+  syncStyles();
+}
+
+// ══════════════════════════════════════════════════
+//  BIONIC / RULER / MASK
+// ══════════════════════════════════════════════════
+function toggleBionic(on) {
+  state.bionic = on; document.getElementById('pm-bionic').textContent = on ? 'activé ✓' : 'désactivé';
+  const editor = document.getElementById('editor'), preview = document.getElementById('settings-preview');
+  if (on) { applyBionicToElement(editor); applyBionicToElement(preview); }
+  else { removeBionicFromElement(editor); removeBionicFromElement(preview); }
+}
+function applyBionicToElement(el) { if (!el.dataset.originalHtml) el.dataset.originalHtml = el.innerHTML; el.innerHTML = bionicHTML(el.innerHTML); }
+function removeBionicFromElement(el) { if (el.dataset.originalHtml) { el.innerHTML = el.dataset.originalHtml; delete el.dataset.originalHtml; } }
+function bionicHTML(html) { const div=document.createElement('div'); div.innerHTML=html; walkNodes(div); return div.innerHTML; }
+function walkNodes(node) { node.childNodes.forEach(child => { if (child.nodeType===3) { const s=document.createElement('span'); s.innerHTML=bionicText(child.textContent); child.parentNode.replaceChild(s,child); } else if (child.nodeType===1&&!child.classList.contains('bionic-b')) walkNodes(child); }); }
+function bionicText(text) { return text.replace(/\b(\w+)\b/g,(word)=>{ const half=Math.ceil(word.length/2); return `<b class="bionic-b">${word.slice(0,half)}</b>${word.slice(half)}`; }); }
+function toggleRuler(on) { state.ruler=on; const ed=document.getElementById('editor'); if (on) ed.classList.add('ruler-on'); else ed.classList.remove('ruler-on'); }
+let maskHandler=null;
+function toggleMask(on) {
+  state.mask=on; const editor=document.getElementById('editor');
+  if (on) { maskHandler=(e)=>{ const lines=editor.querySelectorAll('p,div,h1,h2,h3'); lines.forEach(l=>l.style.opacity='0.25'); const el=document.elementFromPoint(e.clientX,e.clientY); if (el&&editor.contains(el)){ const line=el.closest('p,div,h1,h2,h3')||el; if (editor.contains(line)) line.style.opacity='1'; } }; editor.addEventListener('mousemove',maskHandler); }
+  else { if (maskHandler) editor.removeEventListener('mousemove',maskHandler); editor.querySelectorAll('p,div,h1,h2,h3').forEach(l=>l.style.opacity=''); }
+}
+
+// ══════════════════════════════════════════════════
+//  EDITOR
+// ══════════════════════════════════════════════════
+function fmt(cmd) { document.getElementById('editor').focus(); document.execCommand(cmd,false,null); }
+function addLink() { const url=prompt("Entrez l'URL :"); if (url) { document.getElementById('editor').focus(); document.execCommand('createLink',false,url); } }
+function insertTitle() { document.getElementById('editor').focus(); document.execCommand('formatBlock',false,'h2'); }
+document.getElementById('editor').addEventListener('input', updateWordCount);
+function updateWordCount() { const text=document.getElementById('editor').innerText.trim(); const words=text?text.split(/\s+/).length:0; document.getElementById('char-count').textContent=words+(words<=1?' mot':' mots'); }
+function readAll() { speak(document.getElementById('editor').innerText); }
+function readSelection() { const sel=window.getSelection(); if (sel&&sel.toString().trim()) speak(sel.toString()); else toast('Sélectionnez du texte d\'abord !'); }
+function speak(text) {
+  if (!text.trim()) { toast('Aucun texte à lire.'); return; }
+  window.speechSynthesis.cancel();
+  const utter=new SpeechSynthesisUtterance(text); utter.lang='fr-FR'; utter.rate=state.rate;
+  utter.onstart=()=>document.getElementById('stop-btn').style.display='flex';
+  utter.onend=()=>document.getElementById('stop-btn').style.display='none';
+  utter.onerror=()=>document.getElementById('stop-btn').style.display='none';
+  const voices=window.speechSynthesis.getVoices(); const frVoice=voices.find(v=>v.lang.startsWith('fr')); if (frVoice) utter.voice=frVoice;
+  window.speechSynthesis.speak(utter);
+}
+function stopReading() { window.speechSynthesis.cancel(); document.getElementById('stop-btn').style.display='none'; }
+function updateRate() { state.rate=parseFloat(document.getElementById('speech-rate').value); }
+function downloadDocx() {
+  const content=document.getElementById('editor').innerText;
+  if (!content.trim()) { toast('Aucun contenu à exporter !'); return; }
+  const blob=new Blob([buildRTF(content)],{type:'application/rtf'}); triggerDownload(blob,'document-dyswrite.rtf'); toast('Document exporté ! (format RTF compatible Word)');
+}
+function buildRTF(text) { const esc=text.replace(/\\/g,'\\\\').replace(/\{/g,'\\{').replace(/\}/g,'\\}'); return `{\\rtf1\\ansi\\deff0{\\fonttbl{\\f0 ${state.font};}}\\f0\\fs${state.fontSize*2} ${esc}}`; }
+function downloadPdf() {
+  const content=document.getElementById('editor').innerHTML;
+  if (!document.getElementById('editor').innerText.trim()) { toast('Aucun contenu à exporter !'); return; }
+  const html=`<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{font-family:'${state.font}',sans-serif;font-size:${state.fontSize}px;color:${state.textColor};background:${state.bg};line-height:${state.lineSpacing};padding:40px 60px;max-width:800px;margin:0 auto;}</style></head><body>${content}</body></html>`;
+  const blob=new Blob([html],{type:'text/html'}); const url=URL.createObjectURL(blob); const win=window.open(url,'_blank'); if (win) { win.onload=()=>win.print(); } toast('Ctrl+P / ⌘P pour sauvegarder en PDF');
+}
+function triggerDownload(blob,name) { const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click(); }
+
+// ══════════════════════════════════════════════════
+//  IMAGE LIBRARY — SIDEBAR
+// ══════════════════════════════════════════════════
+function imgDropzoneOver(e) { e.preventDefault(); document.getElementById('img-dropzone').classList.add('dragover'); }
+function imgDropzoneLeave(e) { document.getElementById('img-dropzone').classList.remove('dragover'); }
+function imgDropzoneFile(e) {
+  e.preventDefault(); document.getElementById('img-dropzone').classList.remove('dragover');
+  Array.from(e.dataTransfer.files).forEach(f => { if (f.type.startsWith('image/')) loadImgFile(f); });
+}
+function imgFileSelect(input) { Array.from(input.files).forEach(f => loadImgFile(f)); input.value = ''; }
+
+function loadImgFile(file) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const id = 'img_' + Date.now() + '_' + Math.random().toString(36).slice(2,6);
+    imgLibrary.push({ id, src: e.target.result, name: file.name });
+    renderThumbList();
+    toast(`Image "${file.name}" ajoutée ✓`);
+  };
+  reader.readAsDataURL(file);
+}
+
+function renderThumbList() {
+  const list = document.getElementById('img-thumb-list');
+  if (imgLibrary.length === 0) { list.innerHTML = ''; return; }
+  list.innerHTML = imgLibrary.map(img => `
+    <div class="img-thumb-item"
+      draggable="true"
+      data-imgid="${img.id}"
+      ondragstart="sidebarDragStart(event,'${img.id}')"
+      title="Glissez sur la page pour insérer">
+      <img src="${img.src}" alt="${img.name}">
+      <span class="img-thumb-name">${img.name}</span>
+      <button class="img-thumb-del" onclick="removeFromLibrary('${img.id}')" title="Supprimer">✕</button>
+    </div>
+  `).join('');
+  document.getElementById('page-badge').textContent = 'Glissez une image sur la page';
+}
+
+function removeFromLibrary(imgId) {
+  const idx = imgLibrary.findIndex(i => i.id === imgId);
+  if (idx !== -1) imgLibrary.splice(idx, 1);
+  // Also remove placed instances
+  const before = placedImages.length;
+  for (let i = placedImages.length - 1; i >= 0; i--) { if (placedImages[i].imgId === imgId) placedImages.splice(i, 1); }
+  renderThumbList();
+  renderPage();
+}
+
+// ══════════════════════════════════════════════════
+//  DRAG FROM SIDEBAR TO CANVAS
+// ══════════════════════════════════════════════════
+function sidebarDragStart(e, imgId) {
+  dragSrcImgId = imgId;
+  // Set drag image to thumbnail
+  const lib = imgLibrary.find(i => i.id === imgId);
+  if (lib) {
+    const ghost = document.createElement('img');
+    ghost.src = lib.src;
+    ghost.style.cssText = 'width:80px;height:60px;object-fit:cover;border-radius:6px;position:fixed;top:-200px';
+    document.body.appendChild(ghost);
+    e.dataTransfer.setDragImage(ghost, 40, 30);
+    setTimeout(() => ghost.remove(), 0);
+  }
+  e.dataTransfer.setData('text/plain', imgId);
+  e.dataTransfer.effectAllowed = 'copy';
+}
+
+function canvasDragOver(e) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'copy';
+  document.getElementById('page-canvas').classList.add('drop-active');
+}
+function canvasDragLeave(e) {
+  if (!document.getElementById('page-canvas').contains(e.relatedTarget))
+    document.getElementById('page-canvas').classList.remove('drop-active');
+}
+
+function canvasDrop(e) {
+  e.preventDefault();
+  document.getElementById('page-canvas').classList.remove('drop-active');
+
+  const imgId = dragSrcImgId || e.dataTransfer.getData('text/plain');
+  if (!imgId || !imgLibrary.find(i => i.id === imgId)) return;
+
+  // Determine drop side: left or right half of canvas
+  const canvas = document.getElementById('page-canvas');
+  const rect = canvas.getBoundingClientRect();
+  const relX = e.clientX - rect.left;
+  const floatDir = relX < rect.width / 2 ? 'left' : 'right';
+
+  const placedId = 'placed_' + Date.now();
+  placedImages.push({
+    id: placedId,
+    imgId,
+    floatDir,
+    widthPct: 35,
+    marginH: 14,
+    marginV: 8,
+    captionText: '',
+  });
+
+  dragSrcImgId = null;
+  renderPage();
+  // Auto-select the new image
+  selectPlacedImg(placedId);
+  toast('Image insérée — redimensionnez par la poignée 🟠');
+}
+
+// ══════════════════════════════════════════════════
+//  RENDER PAGE CANVAS
+// ══════════════════════════════════════════════════
+function renderPage() {
+  const textFlow = document.getElementById('page-text-flow');
+  const outputFont = document.getElementById('output-font') ? document.getElementById('output-font').value : 'Calibri';
+  const justified = document.getElementById('default-justify') ? document.getElementById('default-justify').checked : true;
+  const titleBold = document.getElementById('default-title-bold') ? document.getElementById('default-title-bold').checked : true;
+  const titleUnderline = document.getElementById('default-title-underline') ? document.getElementById('default-title-underline').checked : true;
+
+  // Build text HTML
+  const editorText = document.getElementById('editor').innerText ||
+    'Votre texte apparaîtra ici une fois rédigé dans l\'onglet Écriture. Vous pouvez également coller du texte directement. Ce texte est un exemple de contenu qui s\'ajustera automatiquement autour des images insérées par glisser-déposer. Essayez d\'ajouter une image depuis le panneau de gauche, puis faites-la glisser sur cette page. Le texte reflue automatiquement en blocs justifiés autour de l\'image, sans effort.';
+
+  const lines = editorText.split('\n').filter(l => l.trim());
+
+  // Build floating image blocks HTML (inserted before text to allow CSS float)
+  let imgHTML = '';
+  placedImages.forEach(pi => {
+    const lib = imgLibrary.find(i => i.id === pi.imgId);
+    if (!lib) return;
+    const mH = pi.marginH || 14;
+    const mV = pi.marginV || 8;
+    let marginStyle = '';
+    if (pi.floatDir === 'left') marginStyle = `margin-right:${mH}px;margin-bottom:${mV}px;margin-left:0;margin-top:${mV}px`;
+    else if (pi.floatDir === 'right') marginStyle = `margin-left:${mH}px;margin-bottom:${mV}px;margin-right:0;margin-top:${mV}px`;
+    else marginStyle = `margin:${mV}px auto`;
+
+    const selClass = pi.id === selectedImgId ? ' selected' : '';
+    imgHTML += `
+      <div class="page-img-block float-${pi.floatDir}${selClass}"
+        id="pib-${pi.id}"
+        style="width:${pi.widthPct}%;${marginStyle}"
+        onclick="selectPlacedImg('${pi.id}')"
+        data-placed-id="${pi.id}">
+        <img src="${lib.src}" alt="${lib.name}" draggable="false">
+        <div class="img-caption" contenteditable="true"
+          spellcheck="false"
+          onfocus="event.stopPropagation()"
+          oninput="updateCaption('${pi.id}',this.innerText)"
+          onblur="updateCaption('${pi.id}',this.innerText)"
+        >${pi.captionText}</div>
+        <div class="resize-handle" data-placed-id="${pi.id}" title="Redimensionner"></div>
+        <button class="img-delete-btn" onclick="deletePlacedImg(event,'${pi.id}')" title="Supprimer">✕</button>
+      </div>`;
+  });
+
+  // Build paragraph HTML
+  let paraHTML = '';
+  lines.forEach((line, i) => {
+    const isTitle = line.length < 60 && (line.endsWith(':') || line === line.toUpperCase() || i === 0);
+    const zFmt = state.zoneFormats[i] || {};
+    let style = `font-family:${outputFont};`;
+    let tag = 'p';
+    if (isTitle) {
+      tag = 'h2';
+      if (titleBold) style += 'font-weight:bold;';
+      else style += 'font-weight:normal;';
+      if (titleUnderline) style += 'text-decoration:underline;';
+      style += 'font-size:13px;margin-bottom:6px;margin-top:10px;';
+    } else {
+      style += `text-align:${justified?'justify':'left'};font-size:11px;margin-bottom:7px;`;
+    }
+    if (zFmt.bold) style += 'font-weight:bold;';
+    if (zFmt.italic) style += 'font-style:italic;';
+    if (zFmt.underline) style += 'text-decoration:underline;';
+    if (zFmt.strikethrough) style += 'text-decoration:line-through;';
+    paraHTML += `<${tag} class="preview-zone" data-zone="${i}" style="${style}" onclick="selectZone(${i},this)">${line}</${tag}>`;
+  });
+
+  textFlow.innerHTML = imgHTML + paraHTML;
+
+  // Re-attach resize handlers after render
+  attachResizeHandlers();
+}
+
+// ══════════════════════════════════════════════════
+//  IMAGE SELECTION & SETTINGS PANEL
+// ══════════════════════════════════════════════════
+function selectPlacedImg(placedId) {
+  selectedImgId = placedId;
+  // Refresh selection highlight without full re-render
+  document.querySelectorAll('.page-img-block').forEach(el => el.classList.remove('selected'));
+  const el = document.getElementById('pib-' + placedId);
+  if (el) el.classList.add('selected');
+  renderImgSettingsPanel();
+}
+
+function deselectImg() {
+  selectedImgId = null;
+  document.querySelectorAll('.page-img-block').forEach(el => el.classList.remove('selected'));
+  renderImgSettingsPanel();
+}
+
+document.getElementById('page-canvas').addEventListener('click', function(e) {
+  if (!e.target.closest('.page-img-block') && !e.target.closest('.preview-zone')) {
+    deselectImg();
+  }
+});
+
+function renderImgSettingsPanel() {
+  const inner = document.getElementById('img-settings-inner');
+  if (!selectedImgId) {
+    inner.innerHTML = '<div class="no-img-hint">Cliquez sur une image dans la page pour la sélectionner</div>';
+    return;
+  }
+  const pi = placedImages.find(p => p.id === selectedImgId);
+  if (!pi) { inner.innerHTML = '<div class="no-img-hint">Image introuvable</div>'; return; }
+
+  inner.innerHTML = `
+    <div style="font-size:0.78rem;color:var(--text-soft);margin-bottom:10px;font-weight:600">Alignement du flottant</div>
+    <div class="align-btns">
+      <button class="align-btn ${pi.floatDir==='left'?'active':''}" onclick="setImgFloat('${pi.id}','left')">
+        <span class="align-icon">⬅</span>Gauche
+      </button>
+      <button class="align-btn ${pi.floatDir==='center'?'active':''}" onclick="setImgFloat('${pi.id}','center')">
+        <span class="align-icon">⬌</span>Centré
+      </button>
+      <button class="align-btn ${pi.floatDir==='right'?'active':''}" onclick="setImgFloat('${pi.id}','right')">
+        <span class="align-icon">➡</span>Droite
+      </button>
+    </div>
+    <div style="font-size:0.78rem;color:var(--text-soft);margin:12px 0 6px;font-weight:600">Largeur de l'image</div>
+    <div class="img-width-row">
+      <span style="font-size:0.75rem;color:var(--text-soft)">10%</span>
+      <input type="range" min="10" max="80" step="1" value="${pi.widthPct}"
+        oninput="setImgWidth('${pi.id}',+this.value);document.getElementById('iw-val-${pi.id}').textContent=this.value+'%'">
+      <span style="font-size:0.75rem;color:var(--text-soft)">80%</span>
+      <span class="img-width-val" id="iw-val-${pi.id}">${pi.widthPct}%</span>
+    </div>
+    <div style="font-size:0.78rem;color:var(--text-soft);margin:12px 0 6px;font-weight:600">Marges autour de l'image</div>
+    <div class="margin-row">
+      <label>Côtés</label>
+      <input type="number" min="0" max="40" value="${pi.marginH}" id="mg-h-${pi.id}"
+        oninput="setImgMargin('${pi.id}','h',+this.value)">
+      <span style="font-size:0.75rem;color:var(--text-soft)">px</span>
+    </div>
+    <div class="margin-row" style="margin-top:5px">
+      <label>Haut/bas</label>
+      <input type="number" min="0" max="40" value="${pi.marginV}" id="mg-v-${pi.id}"
+        oninput="setImgMargin('${pi.id}','v',+this.value)">
+      <span style="font-size:0.75rem;color:var(--text-soft)">px</span>
+    </div>
+    <button style="margin-top:14px;width:100%;padding:9px;border:none;border-radius:8px;background:#fde8e8;color:var(--danger);font-weight:700;font-size:0.85rem;cursor:pointer;font-family:var(--font-ui)"
+      onclick="deletePlacedImg(null,'${pi.id}')">🗑 Retirer l'image</button>
+  `;
+}
+
+function setImgFloat(placedId, dir) {
+  const pi = placedImages.find(p => p.id === placedId);
+  if (!pi) return;
+  pi.floatDir = dir;
+  renderPage();
+  selectPlacedImg(placedId);
+}
+
+function setImgWidth(placedId, val) {
+  const pi = placedImages.find(p => p.id === placedId);
+  if (!pi) return;
+  pi.widthPct = val;
+  // Live update without full re-render for smooth drag
+  const el = document.getElementById('pib-' + placedId);
+  if (el) el.style.width = val + '%';
+}
+
+function setImgMargin(placedId, axis, val) {
+  const pi = placedImages.find(p => p.id === placedId);
+  if (!pi) return;
+  if (axis === 'h') pi.marginH = val; else pi.marginV = val;
+  renderPage();
+  selectPlacedImg(placedId);
+}
+
+function deletePlacedImg(e, placedId) {
+  if (e) e.stopPropagation();
+  const idx = placedImages.findIndex(p => p.id === placedId);
+  if (idx !== -1) placedImages.splice(idx, 1);
+  if (selectedImgId === placedId) selectedImgId = null;
+  renderPage();
+  renderImgSettingsPanel();
+  toast('Image retirée de la page');
+}
+
+function updateCaption(placedId, text) {
+  const pi = placedImages.find(p => p.id === placedId);
+  if (pi) pi.captionText = text;
+}
+
+// ══════════════════════════════════════════════════
+//  RESIZE BY DRAG ON HANDLE
+// ══════════════════════════════════════════════════
+function attachResizeHandlers() {
+  document.querySelectorAll('.resize-handle').forEach(handle => {
+    handle.addEventListener('mousedown', resizeStart);
+    handle.addEventListener('touchstart', resizeStartTouch, { passive: false });
+  });
+}
+
+let resizeState = null;
+
+function resizeStart(e) {
+  e.preventDefault(); e.stopPropagation();
+  const placedId = e.target.dataset.placedId;
+  const pi = placedImages.find(p => p.id === placedId);
+  if (!pi) return;
+  const canvas = document.getElementById('page-canvas');
+  const canvasW = canvas.getBoundingClientRect().width;
+  resizeState = { placedId, startX: e.clientX, startWidthPct: pi.widthPct, canvasW };
+  selectPlacedImg(placedId);
+  document.addEventListener('mousemove', resizeMove);
+  document.addEventListener('mouseup', resizeEnd);
+}
+
+function resizeStartTouch(e) {
+  e.preventDefault(); e.stopPropagation();
+  const touch = e.touches[0];
+  const placedId = e.target.dataset.placedId;
+  const pi = placedImages.find(p => p.id === placedId);
+  if (!pi) return;
+  const canvas = document.getElementById('page-canvas');
+  const canvasW = canvas.getBoundingClientRect().width;
+  resizeState = { placedId, startX: touch.clientX, startWidthPct: pi.widthPct, canvasW };
+  selectPlacedImg(placedId);
+  document.addEventListener('touchmove', resizeMoveTouch, { passive: false });
+  document.addEventListener('touchend', resizeEndTouch);
+}
+
+function resizeMove(e) {
+  if (!resizeState) return;
+  const dx = e.clientX - resizeState.startX;
+  const deltaPct = (dx / resizeState.canvasW) * 100;
+  const newPct = Math.max(10, Math.min(80, resizeState.startWidthPct + deltaPct));
+  const pi = placedImages.find(p => p.id === resizeState.placedId);
+  if (pi) {
+    pi.widthPct = Math.round(newPct);
+    const el = document.getElementById('pib-' + resizeState.placedId);
+    if (el) el.style.width = pi.widthPct + '%';
+    // Update panel display live
+    const valEl = document.getElementById('iw-val-' + resizeState.placedId);
+    if (valEl) valEl.textContent = pi.widthPct + '%';
+    const slider = document.querySelector(`#img-settings-inner input[type=range]`);
+    if (slider) slider.value = pi.widthPct;
+  }
+}
+
+function resizeMoveTouch(e) {
+  e.preventDefault();
+  if (!resizeState) return;
+  const touch = e.touches[0];
+  const fakeE = { clientX: touch.clientX };
+  resizeMove(fakeE);
+}
+
+function resizeEnd() {
+  resizeState = null;
+  document.removeEventListener('mousemove', resizeMove);
+  document.removeEventListener('mouseup', resizeEnd);
+}
+function resizeEndTouch() {
+  resizeState = null;
+  document.removeEventListener('touchmove', resizeMoveTouch);
+  document.removeEventListener('touchend', resizeEndTouch);
+}
+
+// ══════════════════════════════════════════════════
+//  LAYOUT: TEXT ZONES
+// ══════════════════════════════════════════════════
+function selectZone(idx, el) {
+  state.selectedZone = idx;
+  document.querySelectorAll('.preview-zone').forEach(e => { e.style.background=''; e.style.outline=''; });
+  if (el) { el.style.background='rgba(224,123,57,0.12)'; el.style.outline='2px solid #E07B39'; }
+}
+
+function applyZoneFormat(type) {
+  if (state.selectedZone === null) { toast('Cliquez d\'abord sur une zone de texte'); return; }
+  const z = state.zoneFormats[state.selectedZone] || {};
+  z[type] = !z[type];
+  state.zoneFormats[state.selectedZone] = z;
+  renderPage();
+  toast('Style appliqué ✓');
+}
+
+function dragStart(token, e) { state.dragToken=token; e.dataTransfer.setData('text/plain',token); }
+
+// ══════════════════════════════════════════════════
+//  CORRECTIONS
+// ══════════════════════════════════════════════════
+function useEditorText() { toast('Texte de l\'éditeur chargé ✓'); }
+function handleFileDrop(e) { e.preventDefault(); document.getElementById('upload-zone').classList.remove('drag-over'); const file=e.dataTransfer.files[0]; if (file) processFile(file); }
+function handleFileSelect(input) { if (input.files[0]) processFile(input.files[0]); }
+function processFile(file) {
+  toast(`Fichier "${file.name}" chargé ✓`);
+  if (file.type==='text/plain') { const reader=new FileReader(); reader.onload=e=>{ document.getElementById('editor').innerText=e.target.result; updateWordCount(); }; reader.readAsText(file); }
+}
+function addNoteHeader() {
+  const note=document.getElementById('note-val').value, max=document.getElementById('note-max').value, comment=document.getElementById('global-comment').value;
+  const editor=document.getElementById('editor');
+  editor.innerText=`[NOTE : ${note||'—'}/${max}]${comment?' – '+comment:''}\n\n`+editor.innerText;
+  updateWordCount(); toast('En-tête de note ajouté ✓');
+  switchTab('editor',document.querySelectorAll('.tab-btn')[1]);
+}
+function addInlineComment(type) {
+  const comment=document.getElementById('inline-comment').value;
+  if (!comment) { toast('Entrez un commentaire d\'abord'); return; }
+  const sel=window.getSelection();
+  if (!sel||!sel.rangeCount||!sel.toString().trim()) { toast('Sélectionnez du texte dans l\'éditeur d\'abord'); return; }
+  const range=sel.getRangeAt(0); const span=document.createElement('span');
+  if (type==='highlight') { span.style.background='#FFE066'; span.style.borderRadius='3px'; span.title=comment; }
+  else { span.style.borderBottom='2px solid #E07B39'; span.style.cursor='help'; span.title='💬 '+comment; }
+  try { range.surroundContents(span); } catch(e) { toast('Sélection invalide, réessayez'); return; }
+  document.getElementById('inline-comment').value=''; toast('Commentaire ajouté ✓');
+}
+function applyDysSettings() { syncStyles(); toast('Paramètres dys appliqués ✓'); }
+function resetDysSettings() {
+  state.fontSize=20; state.lineSpacing=1.8; state.wordSpacing=2; state.letterSpacing=0;
+  document.getElementById('font-size-slider').value=20; document.getElementById('font-size-display').textContent='20px';
+  document.getElementById('line-display').textContent='1.8'; document.getElementById('word-display').textContent='2'; document.getElementById('letter-display').textContent='0';
+  syncStyles(); toast('Paramètres réinitialisés');
+}
+function downloadAnnotated(fmt) { if (fmt==='docx') downloadDocx(); else downloadPdf(); }
+
+// ══════════════════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════════════════
+function toast(msg) {
+  const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),2800);
+}
+
+// ══════════════════════════════════════════════════
+//  KEYBOARD SHORTCUTS
+// ══════════════════════════════════════════════════
+document.addEventListener('keydown',e=>{
+  if (e.ctrlKey||e.metaKey) {
+    if (e.key==='b'){e.preventDefault();fmt('bold');}
+    if (e.key==='i'){e.preventDefault();fmt('italic');}
+    if (e.key==='u'){e.preventDefault();fmt('underline');}
+  }
+  if (e.key==='Escape'&&selectedImgId) deselectImg();
+  if ((e.key==='Delete'||e.key==='Backspace')&&selectedImgId&&document.activeElement===document.body) {
+    deletePlacedImg(null,selectedImgId);
+  }
+});
+
+// Init
+syncStyles();
+renderImgSettingsPanel();
+</script>
+</body>
+</html>
